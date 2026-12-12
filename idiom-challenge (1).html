@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lost in Translation — Idiom Challenge (prototype)</title>
+<style>
+  :root { --bg:#3b2f2c; --card:#4b3a37; --gold:#c9a24a; --cream:#f3ede4; --muted:#cfc3b5; --ok:#4f8a5b; --bad:#9a4a3c; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--cream);
+         font-family:Calibri, "Segoe UI", Arial, sans-serif; display:flex; flex-direction:column; align-items:center; padding:24px 16px; }
+  header { width:100%; max-width:520px; display:flex; justify-content:space-between; align-items:center; }
+  h1 { font-family:Georgia, serif; font-weight:normal; font-size:20px; color:var(--gold); margin:0; }
+  .stats { font-size:15px; color:var(--muted); }
+  .proto { font-size:11px; color:var(--muted); margin-top:4px; }
+  .panel { width:100%; max-width:520px; background:var(--card); border:1px solid var(--gold); border-radius:18px; padding:24px; margin-top:20px; }
+  .literal { text-align:center; font-size:72px; line-height:1.1; }
+  .caption { text-align:center; font-size:13px; color:var(--muted); margin-top:4px; }
+  .phrase { text-align:center; font-family:Georgia, serif; font-size:26px; margin:18px 0 8px; }
+  .hint { text-align:center; font-size:14px; color:var(--muted); margin-bottom:18px; }
+  .opts { display:flex; flex-direction:column; gap:10px; }
+  button.opt { background:transparent; color:var(--cream); border:1px solid var(--gold); border-radius:12px;
+               padding:14px; font-size:17px; cursor:pointer; text-align:left; font-family:inherit; transition:background .15s; }
+  button.opt:hover:not(:disabled) { background:#5a4642; }
+  button.opt:disabled { cursor: default; }
+  button.opt.right { background:var(--ok); border-color:var(--ok); }
+  button.opt.wrong { background:var(--bad); border-color:var(--bad); }
+  .explain { display:none; margin-top:18px; border-top:1px solid #6b5752; padding-top:16px; font-size:16px; line-height:1.45; }
+  .explain b { color:var(--gold); }
+  .explain .ex { color:var(--muted); font-style:italic; margin-top:8px; }
+  .next { margin-top:16px; width:100%; background:var(--gold); color:#2b211f; border:none; border-radius:12px;
+          padding:13px; font-size:16px; font-weight:bold; cursor:pointer; font-family:inherit; }
+  .badge { display:none; margin-top:16px; text-align:center; padding:12px; border-radius:12px; background:#2f3d4e; border:1px dashed var(--gold); color:var(--gold); font-size:16px; }
+  .badge.show { display:block; }
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--gold); color:#2b211f;
+           padding:10px 18px; border-radius:999px; font-weight:bold; opacity:0; transition:opacity .3s; pointer-events:none; }
+  .toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Idiom Challenge</h1>
+    <div class="proto">Prototype · Lost in Translation</div>
+  </div>
+  <div class="stats">⭐ <span id="score">0</span> pts · 🔥 <span id="streak">0</span></div>
+</header>
+
+<main class="panel" id="panel">
+  <div class="literal" id="literal"></div>
+  <div class="caption">Look at the picture. What does it really mean?</div>
+  <div class="phrase" id="phrase"></div>
+  <div class="hint">Choose the real meaning:</div>
+  <div class="opts" id="opts"></div>
+  <div class="explain" id="explain"></div>
+  <div class="badge" id="badge">🏅 Badge unlocked: 5 in a row!</div>
+  <button class="next" id="next" style="display:none">Next idiom →</button>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Idiom bank: literal picture, phrase, 3 options (index 0 is correct), explanation, example
+const IDIOMS = [
+  { literal:"🐱🐶🌧️", phrase:"It's raining cats and dogs.",
+    options:["It's raining very hard.","Animals are lost in the street.","It's very cold outside."],
+    meaning:"It's raining very hard.", example:"We forgot our umbrella. It's raining cats and dogs!" },
+  { literal:"🦵🩼", phrase:"Break a leg!",
+    options:["Be careful on the stairs.","Good luck!","Stop running."],
+    meaning:"Good luck!", example:"Your show starts tonight? Break a leg!" },
+  { literal:"🍰🍽️", phrase:"That test was a piece of cake.",
+    options:["That test was a dessert.","That test was very easy.","That test was a party."],
+    meaning:"Very easy.", example:"I thought the exam would be hard, but it was a piece of cake." },
+  { literal:"🛏️💤", phrase:"I'm tired. Time to hit the sack.",
+    options:["Time to fight someone.","Time to go to bed.","Time to buy a sack."],
+    meaning:"Go to bed.", example:"It's 11 p.m. I'm going to hit the sack." },
+  { literal:"🌧️🤒", phrase:"I can't come today. I'm under the weather.",
+    options:["I am standing in the rain.","I am feeling sick.","I am lost outside."],
+    meaning:"Feeling sick.", example:"Sorry, I'm under the weather, so I'll stay home." },
+  { literal:"🦷🔫", phrase:"I'll just bite the bullet and call him.",
+    options:["I'll stop eating now.","I'll face something hard with courage.","I'll buy a gun."],
+    meaning:"Face something hard with courage.", example:"The dentist is scary, but I'll bite the bullet and go." },
+  { literal:"🌙🔵", phrase:"We meet once in a blue moon.",
+    options:["We meet very often.","We meet very rarely.","We meet when it's sad."],
+    meaning:"Very rarely.", example:"My cousin visits once in a blue moon." }
+];
+
+const STREAK_GOAL = 5;
+let queue = [], current = null, score = 0, streak = 0, answered = false, badgeShownForStreak = false;
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function refill(){ queue = shuffle(IDIOMS.slice()); }
+
+function nextQuestion(){
+  if(queue.length === 0) refill();
+  current = queue.pop();
+  answered = false;
+  document.getElementById('literal').textContent = current.literal;
+  document.getElementById('phrase').textContent = current.phrase;
+  const opts = document.getElementById('opts'); opts.innerHTML = '';
+  const order = shuffle(current.options.map((t,i)=>({t,ok:i===0})));
+  order.forEach(o=>{
+    const b=document.createElement('button'); b.className='opt'; b.textContent=o.t;
+    b.dataset.ok = o.ok ? '1' : '0';
+    b.onclick=()=>answer(b,o.ok);
+    opts.appendChild(b);
+  });
+  document.getElementById('explain').style.display='none';
+  document.getElementById('next').style.display='none';
+  document.getElementById('badge').classList.remove('show');
+}
+
+function answer(btn, ok){
+  if(answered) return; answered = true;
+  const all = document.querySelectorAll('button.opt');
+  all.forEach(b=>{ b.disabled=true; });
+  if(ok){
+    btn.classList.add('right');
+    score += 10; streak += 1;
+    if(streak >= STREAK_GOAL && !badgeShownForStreak){
+      badgeShownForStreak = true;
+      document.getElementById('badge').classList.add('show');
+      toast('🏅 New badge: 5 in a row!');
+    }
+  } else {
+    btn.classList.add('wrong');
+    all.forEach(b=>{ if(b.dataset.ok==='1') b.classList.add('right'); });
+    streak = 0; badgeShownForStreak = false;
+  }
+  document.getElementById('score').textContent = score;
+  document.getElementById('streak').textContent = streak;
+  const ex = document.getElementById('explain');
+  ex.innerHTML = `<b>Meaning:</b> ${current.meaning}<div class="ex">Example: ${current.example}</div>`;
+  ex.style.display='block';
+  document.getElementById('next').style.display='block';
+}
+
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+document.getElementById('next').onclick = nextQuestion;
+refill(); nextQuestion();
+</script>
+</body>
+</html>
