@@ -2,146 +2,489 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lost in Translation — Idiom Challenge (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lost in Translation — Idiom Challenge</title>
+<meta name="claude:search" content="Interactive English idiom learning game with quiz, guess, true-or-false, fill-in-the-blank, matching and 30/60-second time attack modes, XP levels, achievements and a searchable idiom library.">
 <style>
-  :root { --bg:#3b2f2c; --card:#4b3a37; --gold:#c9a24a; --cream:#f3ede4; --muted:#cfc3b5; --ok:#4f8a5b; --bad:#9a4a3c; }
-  * { box-sizing:border-box; }
-  body { margin:0; min-height:100vh; background:var(--bg); color:var(--cream);
-         font-family:Calibri, "Segoe UI", Arial, sans-serif; display:flex; flex-direction:column; align-items:center; padding:24px 16px; }
-  header { width:100%; max-width:520px; display:flex; justify-content:space-between; align-items:center; }
-  h1 { font-family:Georgia, serif; font-weight:normal; font-size:20px; color:var(--gold); margin:0; }
-  .stats { font-size:15px; color:var(--muted); }
-  .proto { font-size:11px; color:var(--muted); margin-top:4px; }
-  .panel { width:100%; max-width:520px; background:var(--card); border:1px solid var(--gold); border-radius:18px; padding:24px; margin-top:20px; }
-  .literal { text-align:center; font-size:72px; line-height:1.1; }
-  .caption { text-align:center; font-size:13px; color:var(--muted); margin-top:4px; }
-  .phrase { text-align:center; font-family:Georgia, serif; font-size:26px; margin:18px 0 8px; }
-  .hint { text-align:center; font-size:14px; color:var(--muted); margin-bottom:18px; }
-  .opts { display:flex; flex-direction:column; gap:10px; }
-  button.opt { background:transparent; color:var(--cream); border:1px solid var(--gold); border-radius:12px;
-               padding:14px; font-size:17px; cursor:pointer; text-align:left; font-family:inherit; transition:background .15s; }
-  button.opt:hover:not(:disabled) { background:#5a4642; }
-  button.opt:disabled { cursor: default; }
-  button.opt.right { background:var(--ok); border-color:var(--ok); }
-  button.opt.wrong { background:var(--bad); border-color:var(--bad); }
-  .explain { display:none; margin-top:18px; border-top:1px solid #6b5752; padding-top:16px; font-size:16px; line-height:1.45; }
-  .explain b { color:var(--gold); }
-  .explain .ex { color:var(--muted); font-style:italic; margin-top:8px; }
-  .next { margin-top:16px; width:100%; background:var(--gold); color:#2b211f; border:none; border-radius:12px;
-          padding:13px; font-size:16px; font-weight:bold; cursor:pointer; font-family:inherit; }
-  .badge { display:none; margin-top:16px; text-align:center; padding:12px; border-radius:12px; background:#2f3d4e; border:1px dashed var(--gold); color:var(--gold); font-size:16px; }
-  .badge.show { display:block; }
-  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--gold); color:#2b211f;
-           padding:10px 18px; border-radius:999px; font-weight:bold; opacity:0; transition:opacity .3s; pointer-events:none; }
-  .toast.show { opacity:1; }
+:root{--a:#6d5ef5;--b:#38bdf8;--c:#f472b6;--ok:#34d399;--bad:#f87171;--t:#e8ecff;--m:#9aa6cc;--fav:#fcd34d;--font:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;--r:14px;--r-lg:20px}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--t);font-family:var(--font);background:#11142b;display:flex;justify-content:center;padding:24px 14px 48px;overflow-x:hidden}
+.wrap{width:100%;max-width:640px;position:relative;z-index:1}
+.glass{background:#1a1d3a;border:1px solid rgba(255,255,255,.08);border-radius:var(--r-lg);box-shadow:0 10px 30px rgba(0,0,0,.25);animation:up .5s both}
+.pad{padding:22px}
+.center{text-align:center}
+.sm{font-size:13px;color:var(--m)}
+.float{position:fixed;bottom:-60px;font-size:28px;opacity:.07;pointer-events:none;animation:rise linear infinite;z-index:0}
+@keyframes rise{to{transform:translateY(-115vh) rotate(360deg)}}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
+@keyframes pop{50%{transform:scale(1.05)}}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes shine{to{background-position:200% center}}
+@keyframes flt{50%{transform:translateY(-8px) rotate(-2deg)}}
+.hero{text-align:center;padding:18px 10px 12px}
+.hero h1{margin:0;font-size:clamp(24px,4.5vw,32px);letter-spacing:-.01em;color:var(--t);font-weight:700}
+.hero p{color:var(--m);margin:6px 0 12px}
+.tagc span{display:inline-block;margin:4px;padding:4px 11px;border-radius:99px;font-size:13px;background:rgba(255,255,255,.04);color:var(--m);border:1px solid rgba(255,255,255,.1)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.bar{height:12px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:6px 0 14px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b));border-radius:99px;transition:width .35s}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:14px 0}
+.stat b{display:block;font-size:22px}
+.stat small{color:var(--m)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.cm{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:16px;color:var(--t);text-align:left;cursor:pointer;font:inherit;transition:transform .2s,box-shadow .2s,border-color .2s;display:flex;flex-direction:column;gap:4px}
+.cm:hover{transform:translateY(-2px);border-color:var(--a)}
+.cm i{font-style:normal;font-size:28px}
+.cm small{color:var(--m)}
+.dur{display:flex;gap:6px;margin-top:6px}
+.dur button{flex:1;background:var(--b);color:#06121c;border:0;border-radius:8px;padding:6px;font-weight:bold;cursor:pointer}
+.btn{width:100%;margin-top:14px;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:bold;font-size:16px;color:#fff;background:var(--a);cursor:pointer;transition:background .2s,transform .15s}
+.btn:hover{background:#5f4ff0}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:rgba(255,255,255,.08);box-shadow:none;border:1px solid rgba(255,255,255,.2);width:auto;margin-top:0;padding:10px 14px}
+.row2{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.row2 .btn{width:auto;margin:0;flex:1 1 auto}
+.ach{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:14px}
+.ac{text-align:center;font-size:24px;opacity:.25;filter:grayscale(1);transition:.3s}
+.ac.on{opacity:1;filter:none;animation:pop .6s}
+.ac small{display:block;font-size:10px;color:var(--m);margin-top:2px}
+.hd{text-align:center;color:var(--m);font-size:14px;margin-bottom:6px}
+.lit{text-align:center;font-size:72px;line-height:1.2;animation:flt 3s ease-in-out infinite;filter:drop-shadow(0 8px 14px rgba(0,0,0,.4))}
+.prompt{text-align:center;font-size:24px;font-weight:600;margin:12px 0 4px;animation:up .4s}
+.prompt.wide{font-size:21px;font-style:italic}
+.hint{text-align:center;color:var(--m);font-size:14px;margin-bottom:14px}
+.opts{display:grid;gap:10px}
+.opt{background:rgba(255,255,255,.06);color:var(--t);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:14px;font:inherit;font-size:16px;text-align:left;cursor:pointer;transition:transform .15s,background .2s,border-color .2s}
+.opt:hover:not(:disabled){border-color:var(--b);background:rgba(56,189,248,.08)}
+.opt:disabled{cursor:default}
+.opt.right{background:var(--ok);border-color:var(--ok);animation:pop .4s}
+.opt.wrong{background:var(--bad);border-color:var(--bad)}
+#play.shake{animation:shake .45s}
+.ex{display:none;margin-top:16px;border-top:1px solid rgba(255,255,255,.14);padding-top:14px;line-height:1.5;animation:up .4s}
+.ex .ru{color:var(--m);margin-top:4px}
+.exs{color:var(--m);font-style:italic;margin-top:6px}
+#nx{display:none}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mgrid>div{display:grid;gap:10px;align-content:start}
+.mt{background:rgba(255,255,255,.06);color:var(--t);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:12px;font:inherit;font-size:14px;cursor:pointer;text-align:left;transition:.2s}
+.mt:hover:not(:disabled){border-color:var(--b)}
+.mt.sel{border-color:var(--c);box-shadow:0 0 0 2px var(--c)}
+.mt.right{background:var(--ok);border-color:var(--ok)}
+.mt.wrong{background:var(--bad);border-color:var(--bad)}
+.mt:disabled{opacity:.8;cursor:default}
+.inp{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:var(--t);font:inherit;margin:10px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:transparent;border:1px solid rgba(255,255,255,.25);color:var(--m);border-radius:99px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
+.chip.on{background:var(--b);color:#06121c;border-color:var(--b);font-weight:bold}
+.card2{margin-top:12px;padding:18px;position:relative}
+.card2 b{font-size:17px;font-weight:600}
+.card2 p{margin:6px 0}
+.lit2{font-size:34px}
+.fav{position:absolute;right:14px;top:12px;background:none;border:0;color:var(--m);font-size:22px;cursor:pointer}
+.fav.on{color:var(--fav)}
+.modal{position:fixed;inset:0;background:rgba(5,6,20,.7);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal .glass{max-width:420px;padding:24px;line-height:1.5}
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);background:var(--a);color:#fff;padding:10px 18px;border-radius:99px;font-weight:bold;opacity:0;transition:.35s;pointer-events:none;z-index:10}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.cf{position:fixed;top:-20px;width:10px;height:14px;border-radius:2px;pointer-events:none;z-index:8;animation:fall linear forwards}
+.score{font-size:52px;font-weight:bold;font-weight:700;color:var(--t);margin:6px 0;animation:pop .6s}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.ach{grid-template-columns:repeat(3,1fr)}.lit{font-size:58px}.mgrid{grid-template-columns:1fr}}
+.rb{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-weight:700;font-size:20px;color:#fff;flex:none}
+.rn{font-size:22px;font-weight:700;margin:6px 0}
+.rankup{padding:28px;text-align:center;max-width:320px;animation:pop .6s}
+.arena{position:relative;overflow:hidden;padding:36px 22px}
+.headline{font-weight:800;font-size:clamp(44px,12vw,84px);letter-spacing:-.02em;line-height:1;color:#ef4444;animation:slam .5s cubic-bezier(.2,.9,.3,1.2) both,shake .45s .45s}
+.draw .headline{color:#a78bfa}
+.mogsub{font-size:20px;font-weight:600;margin:12px 0 4px}
+.flash{position:absolute;inset:0;background:rgba(239,68,68,.35);pointer-events:none;animation:fl .8s ease-out forwards}
+.draw .flash{background:rgba(124,92,255,.25)}
+.tit{margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.tt{padding:5px 12px;border-radius:99px;background:rgba(255,209,102,.12);color:var(--fav);border:1px solid rgba(255,209,102,.35);font-size:12px;font-weight:600;letter-spacing:.04em}
+@keyframes slam{0%{transform:scale(2.2);opacity:0}60%{transform:scale(.96);opacity:1}100%{transform:scale(1)}}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>Idiom Challenge</h1>
-    <div class="proto">Prototype · Lost in Translation</div>
+<div class="wrap">
+  <div id="home"></div>
+  <div id="play"></div>
+  <div id="lib" style="display:none"></div>
+</div>
+
+<div id="how" class="modal" style="display:none">
+  <div class="glass">
+    <h3 style="margin-top:0">How to play</h3>
+    <p>Read the clue, then pick the right answer. Each correct answer gives XP, and streaks give bonus points.</p>
+    <p><b>Quiz</b> shows a picture and a phrase. <b>Guess</b> gives you a meaning. <b>True or False</b> checks a claim. <b>Fill the Blank</b> completes a sentence. <b>Matching</b> pairs 5 idioms with their meanings. <b>Time Attack</b> mixes everything against the clock.</p>
+    <button class="btn" data-close>Got it</button>
   </div>
-  <div class="stats">⭐ <span id="score">0</span> pts · 🔥 <span id="streak">0</span></div>
-</header>
-
-<main class="panel" id="panel">
-  <div class="literal" id="literal"></div>
-  <div class="caption">Look at the picture. What does it really mean?</div>
-  <div class="phrase" id="phrase"></div>
-  <div class="hint">Choose the real meaning:</div>
-  <div class="opts" id="opts"></div>
-  <div class="explain" id="explain"></div>
-  <div class="badge" id="badge">🏅 Badge unlocked: 5 in a row!</div>
-  <button class="next" id="next" style="display:none">Next idiom →</button>
-</main>
-
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
-// Idiom bank: literal picture, phrase, 3 options (index 0 is correct), explanation, example
-const IDIOMS = [
-  { literal:"🐱🐶🌧️", phrase:"It's raining cats and dogs.",
-    options:["It's raining very hard.","Animals are lost in the street.","It's very cold outside."],
-    meaning:"It's raining very hard.", example:"We forgot our umbrella. It's raining cats and dogs!" },
-  { literal:"🦵🩼", phrase:"Break a leg!",
-    options:["Be careful on the stairs.","Good luck!","Stop running."],
-    meaning:"Good luck!", example:"Your show starts tonight? Break a leg!" },
-  { literal:"🍰🍽️", phrase:"That test was a piece of cake.",
-    options:["That test was a dessert.","That test was very easy.","That test was a party."],
-    meaning:"Very easy.", example:"I thought the exam would be hard, but it was a piece of cake." },
-  { literal:"🛏️💤", phrase:"I'm tired. Time to hit the sack.",
-    options:["Time to fight someone.","Time to go to bed.","Time to buy a sack."],
-    meaning:"Go to bed.", example:"It's 11 p.m. I'm going to hit the sack." },
-  { literal:"🌧️🤒", phrase:"I can't come today. I'm under the weather.",
-    options:["I am standing in the rain.","I am feeling sick.","I am lost outside."],
-    meaning:"Feeling sick.", example:"Sorry, I'm under the weather, so I'll stay home." },
-  { literal:"🦷🔫", phrase:"I'll just bite the bullet and call him.",
-    options:["I'll stop eating now.","I'll face something hard with courage.","I'll buy a gun."],
-    meaning:"Face something hard with courage.", example:"The dentist is scary, but I'll bite the bullet and go." },
-  { literal:"🌙🔵", phrase:"We meet once in a blue moon.",
-    options:["We meet very often.","We meet very rarely.","We meet when it's sad."],
-    meaning:"Very rarely.", example:"My cousin visits once in a blue moon." }
+const IDIOMS=[
+{lit:"🐱🐶🌧️",phrase:"It's raining cats and dogs.",k:"raining cats and dogs",meaning:"It's raining very hard.",ru:"Льёт как из ведра.",ex:"We forgot our umbrella. It's raining cats and dogs!",lv:1},
+{lit:"🎭🦵",phrase:"Break a leg!",k:"Break a leg",meaning:"Good luck!",ru:"Ни пуха ни пера!",ex:"Your show starts tonight? Break a leg!",lv:1},
+{lit:"🍰🍽️",phrase:"That test was a piece of cake.",k:"piece of cake",meaning:"Very easy.",ru:"Проще простого.",ex:"I thought the exam would be hard, but it was a piece of cake.",lv:1},
+{lit:"🛏️💤",phrase:"I'm tired. Time to hit the sack.",k:"hit the sack",meaning:"Go to bed.",ru:"Пора спать.",ex:"It's 11 p.m. I'm going to hit the sack.",lv:1},
+{lit:"🌧️🤒",phrase:"I can't come today. I'm under the weather.",k:"under the weather",meaning:"Feeling sick.",ru:"Чувствовать себя неважно.",ex:"Sorry, I'm under the weather, so I'll stay home.",lv:2},
+{lit:"🦷🔫",phrase:"I'll just bite the bullet and go.",k:"bite the bullet",meaning:"Face something hard with courage.",ru:"Стиснуть зубы и сделать.",ex:"The dentist is scary, but I'll bite the bullet and go.",lv:3},
+{lit:"🌙🔵",phrase:"We meet once in a blue moon.",k:"once in a blue moon",meaning:"Very rarely.",ru:"Раз в сто лет.",ex:"My cousin visits once in a blue moon.",lv:2},
+{lit:"🐦🐛",phrase:"The early bird catches the worm.",k:"early bird catches the worm",meaning:"Waking up early helps you succeed.",ru:"Кто рано встаёт, тому Бог подаёт.",ex:"I finished my project at 6 a.m. The early bird catches the worm!",lv:2},
+{lit:"🧊🤝",phrase:"Telling a joke can break the ice.",k:"break the ice",meaning:"Start a friendly conversation.",ru:"Растопить лёд.",ex:"Telling a joke is a great way to break the ice.",lv:2},
+{lit:"🐘🛋️",phrase:"Nobody mentions the elephant in the room.",k:"elephant in the room",meaning:"An obvious problem nobody talks about.",ru:"Слон в комнате.",ex:"Our team ignores the deadline. It's the elephant in the room.",lv:3},
+{lit:"🍰🍒",phrase:"The raise is the cherry on top.",k:"cherry on top",meaning:"A nice extra that makes things better.",ru:"Вишенка на торте.",ex:"Free lunch every day? That's the cherry on top!",lv:3}
 ];
+const MODES={quiz:'Idiom Quiz',guess:'Guess the Idiom',tf:'True or False',fill:'Fill the Blank',match:'Matching',tt:'Time Attack'};
+const LV=[['Beginner',0],['Explorer',100],['Idiom Hunter',250],['Language Master',500],['Idiom Legend',900]];
+const ACH={first:['🥇','First Blood','First correct answer'],speed:['⚡','Speed Demon','10 correct in a row'],perfect:['💎','Perfect Run','Round with no mistakes'],collector:['📚','Idiom Collector','Learn 10 idioms'],time:['⏱','Time Master','Score 100+ in Time Attack'],legend:['👑','Idiom Legend','Reach the top level']};
+const DIFF=['','Easy','Medium','Hard'];
+const FILTERS=[['all','All'],['1','Easy'],['2','Medium'],['3','Hard'],['fav','★ Favorites'],['lrn','✓ Learned']];
+const $=id=>document.getElementById(id);
+const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const DEF={xp:0,best:0,learned:[],fav:[],ach:[],snd:true};
+let S;
+try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('lit_state')||'{}'))}catch(e){S={...DEF}}
+function save(){try{localStorage.setItem('lit_state',JSON.stringify(S))}catch(e){}}
+let R={m:'',busy:false,q:null,on:false};
+let F='all',Q='';
 
-const STREAK_GOAL = 5;
-let queue = [], current = null, score = 0, streak = 0, answered = false, badgeShownForStreak = false;
+// ---------- sound (generated, no files) ----------
+let AC=null;
+function beep(f,d,type,v){if(!S.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.value=v||.08;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
+const SFX={
+  ok:()=>{beep(660,.12);setTimeout(()=>beep(880,.15),90)},
+  bad:()=>beep(160,.25,'sawtooth',.06),
+  ach:()=>[880,1320].forEach((f,i)=>setTimeout(()=>beep(f,.25,'triangle'),i*120)),
+  lvl:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.2),i*110))
+};
 
-function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
-function refill(){ queue = shuffle(IDIOMS.slice()); }
+// ---------- progress ----------
+function lvl(){let i=0;LV.forEach((l,j)=>{if(S.xp>=l[1])i=j});return i}
+function gainXp(n){const before=lvl();S.xp+=n;if(lvl()>before){SFX.lvl();toast('⬆ Level up: '+LV[lvl()][0]);if(lvl()===4)award('legend')}save()}
+function award(k){if(S.ach.includes(k))return;S.ach.push(k);save();SFX.ach();toast(ACH[k][0]+' '+ACH[k][1]);if(visible('home'))renderHome()}
+function learn(d){if(!S.learned.includes(d.k)){S.learned.push(d.k);if(S.learned.length>=10)award('collector')}}
+function toggleFav(k){const i=S.fav.indexOf(k);i<0?S.fav.push(k):S.fav.splice(i,1);save();visible('lib')?renderLibList():renderHome()}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1900)}
+function confetti(){for(let i=0;i<40;i++){const s=document.createElement('span');s.className='cf';s.style.left=Math.random()*100+'vw';s.style.background=['#7c5cff','#00d4ff','#ff5fa2','#2fd27a','#ffd166'][i%5];s.style.animationDuration=(1.6+Math.random()*1.6)+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),3500)}}
 
-function nextQuestion(){
-  if(queue.length === 0) refill();
-  current = queue.pop();
-  answered = false;
-  document.getElementById('literal').textContent = current.literal;
-  document.getElementById('phrase').textContent = current.phrase;
-  const opts = document.getElementById('opts'); opts.innerHTML = '';
-  const order = shuffle(current.options.map((t,i)=>({t,ok:i===0})));
-  order.forEach(o=>{
-    const b=document.createElement('button'); b.className='opt'; b.textContent=o.t;
-    b.dataset.ok = o.ok ? '1' : '0';
-    b.onclick=()=>answer(b,o.ok);
-    opts.appendChild(b);
-  });
-  document.getElementById('explain').style.display='none';
-  document.getElementById('next').style.display='none';
-  document.getElementById('badge').classList.remove('show');
+// ---------- screens ----------
+function visible(id){return $(id).style.display!=='none'}
+function show(s){['home','play','lib'].forEach(x=>$(x).style.display=x===s?'block':'none');window.scrollTo(0,0)}
+function home(){clearInterval(R.t);R.on=false;show('home');renderHome()}
+
+function renderHome(){
+  const L=lvl(),base=LV[L][1],nxt=LV[L+1],top=nxt?nxt[1]:base+1;
+  const pct=nxt?(S.xp-base)/(top-base)*100:100;
+  const w=IDIOMS[Math.floor(Date.now()/864e5)%IDIOMS.length];
+  $('home').innerHTML=`
+  <div class="hero"><h1>LOST IN TRANSLATION</h1><p>Master English Idioms. Think Beyond Words.</p>
+    <div class="tagc">${IDIOMS.slice(0,6).map(d=>`<span>${d.k}</span>`).join('')}</div></div>
+  <div class="glass pad">
+    <div class="row"><b>🏅 ${LV[L][0]}</b><span class="sm">${S.xp} XP</span></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="stat">
+      <div><b>${S.learned.length}/${IDIOMS.length}</b><small>learned</small></div>
+      <div><b>${S.best}</b><small>best score</small></div>
+      <div><b>${S.ach.length}/6</b><small>achievements</small></div>
+    </div>
+    <button class="btn" data-go="quiz">▶ START YOUR JOURNEY</button>
+    <div class="grid">
+      <button class="cm" data-go="quiz"><i>🧩</i><b>Idiom Quiz</b><small>Picture → meaning</small></button>
+      <button class="cm" data-go="guess"><i>💭</i><b>Guess the Idiom</b><small>Meaning → idiom</small></button>
+      <button class="cm" data-go="tf"><i>✅</i><b>True or False</b><small>Check the claim</small></button>
+      <button class="cm" data-go="fill"><i>✏️</i><b>Fill the Blank</b><small>Finish the sentence</small></button>
+      <button class="cm" data-go="match"><i>🔗</i><b>Matching</b><small>Pair 5 idioms</small></button>
+      <button class="cm" data-go="battle"><i>⚔️</i><b>MOG Battle</b><small>1 vs Bot Linguist · 8 questions</small></button>
+      <div class="cm"><i>⏱</i><b>Time Attack</b><small>How many can you get?</small>
+        <div class="dur"><button data-go="tt" data-dur="30">30 s</button><button data-go="tt" data-dur="60">60 s</button></div></div>
+    </div>
+    ${rankCard()}<div class="ach">${Object.keys(ACH).map(k=>`<div class="ac${S.ach.includes(k)?' on':''}" title="${ACH[k][2]}">${ACH[k][0]}<small>${ACH[k][1]}</small></div>`).join('')}</div>
+  </div>
+  <div class="glass pad" style="margin-top:14px">
+    <div class="sm">Word of the day</div>
+    <div class="row" style="margin-top:6px"><b style="font-size:18px;font-weight:600">${w.phrase}</b></div>
+    <div>${w.meaning} <span class="sm">🇷🇺 ${w.ru}</span></div>
+    <div class="exs">“${w.ex}”</div>
+    <button class="fav${S.fav.includes(w.k)?' on':''}" data-fav="${w.k}" style="position:static;float:right;margin-top:-30px">${S.fav.includes(w.k)?'★':'☆'}</button>
+  </div>
+  <div class="row2">
+    <button class="btn ghost" data-lib>📚 Library</button>
+    <button class="btn ghost" data-how>❔ How to play</button>
+    <button class="btn ghost" data-snd>${S.snd?'🔊 Sound on':'🔇 Sound off'}</button>
+  </div>`;
 }
 
-function answer(btn, ok){
-  if(answered) return; answered = true;
-  const all = document.querySelectorAll('button.opt');
-  all.forEach(b=>{ b.disabled=true; });
+// ---------- question builder ----------
+function makeQ(t,d){
+  const o=sh(IDIOMS.filter(x=>x!==d)).slice(0,3);
+  let q;
+  if(t==='quiz') q={lit:d.lit,prompt:d.phrase,hint:'Choose the real meaning:',opts:[[d.meaning,1],...o.map(x=>[x.meaning,0])]};
+  else if(t==='guess') q={lit:d.lit,prompt:`“${d.meaning}”`,hint:'Which idiom means this?',wide:1,opts:[[d.phrase,1],...o.map(x=>[x.phrase,0])]};
+  else if(t==='fill') q={lit:'',prompt:d.ex.replace(d.k,'<u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u>'),hint:'Fill in the blank with the right idiom:',wide:1,opts:[[d.k,1],...o.map(x=>[x.k,0])]};
+  else{const truth=Math.random()<.5;q={lit:d.lit,prompt:d.phrase,hint:`Claim: “${truth?d.meaning:o[0].meaning}”`,opts:[['✅ TRUE',truth],['❌ FALSE',!truth]]}}
+  q.opts=sh(q.opts);return q;
+}
+
+function render(){
+  const q=R.q;
+  $('play').innerHTML=`<div class="glass pad">
+    <div class="bar"><i id="pb"></i></div><div class="hd" id="hd"></div>
+    ${q.lit?`<div class="lit">${q.lit}</div>`:''}
+    <div class="prompt${q.wide?' wide':''}">${q.prompt}</div>
+    <div class="hint">${q.hint}</div>
+    <div class="opts">${q.opts.map(o=>`<button class="opt" data-o="${o[1]?1:0}">${o[0]}</button>`).join('')}</div>
+    <div class="ex" id="ex"></div>
+    <button class="btn" id="nx">Next →</button>
+  </div>`;
+  upHd();
+}
+
+function upHd(){if(R.m==='battle')return battleHd();
+  const h=$('hd');if(!h)return;
+  if(R.m==='match'){h.textContent=`Pairs ${R.done}/${R.N} · ⭐ ${R.score}`;return}
+  if(R.m==='tt'){h.textContent=`⏱ ${Math.max(0,R.tl).toFixed(1)}s · ⭐ ${R.score} · 🔥 ${R.combo}`;$('pb').style.width=(100*Math.max(0,R.tl)/R.T)+'%';return}
+  h.textContent=`Question ${Math.min(R.i+1,R.N)}/${R.N} · ⭐ ${R.score} · 🔥 ${R.combo}`;
+  $('pb').style.width=(100*R.i/R.N)+'%';
+}
+
+// ---------- game flow ----------
+function go(m,dur){if(m==='battle')return battleStart();
+  clearInterval(R.t);
+  R={m,i:0,N:8,T:m==='tt'?(dur||30):0,tl:m==='tt'?(dur||30):0,score:0,combo:0,wrong:0,got:0,busy:false,on:true,list:sh(IDIOMS.slice())};
+  show('play');
+  if(m==='match')return matchBoard();
+  if(m==='tt')R.t=setInterval(tick,100);
+  next();
+}
+function next(){if(R.m==='battle')return battleNext();
+  if(R.m!=='tt'&&R.i>=R.N)return finish();
+  const d=R.m==='tt'?IDIOMS[Math.random()*IDIOMS.length|0]:R.list[R.i];
+  const t=R.m==='tt'?['quiz','guess','fill','tf'][Math.random()*4|0]:R.m;
+  R.cur=d;R.q=makeQ(t,d);R.busy=false;render();
+}
+function tick(){if(R.m==='battle')return battleTick();
+  R.tl-=.1;
+  if(R.tl<=0){R.tl=0;finish();return}
+  upHd();
+}
+function answer(o){if(R.m==='battle')return battleAnswer(o);
+  if(R.busy)return;R.busy=true;
+  const ok=o.dataset.o==='1',d=R.cur;countSt(ok);
+  document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.dataset.o==='1')x.classList.add('right')});
   if(ok){
-    btn.classList.add('right');
-    score += 10; streak += 1;
-    if(streak >= STREAK_GOAL && !badgeShownForStreak){
-      badgeShownForStreak = true;
-      document.getElementById('badge').classList.add('show');
-      toast('🏅 New badge: 5 in a row!');
-    }
-  } else {
-    btn.classList.add('wrong');
-    all.forEach(b=>{ if(b.dataset.ok==='1') b.classList.add('right'); });
-    streak = 0; badgeShownForStreak = false;
+    o.classList.add('right');R.combo++;R.score+=10+Math.min(R.combo,10)*2;R.got++;
+    SFX.ok();learn(d);gainXp(10);
+    if(!S.ach.includes('first'))award('first');
+    if(R.combo===10)award('speed');
+    if(R.combo%10===0)confetti();
+  }else{
+    o.classList.add('wrong');R.combo=0;R.wrong++;SFX.bad();
+    $('play').classList.add('shake');setTimeout(()=>$('play').classList.remove('shake'),450);
   }
-  document.getElementById('score').textContent = score;
-  document.getElementById('streak').textContent = streak;
-  const ex = document.getElementById('explain');
-  ex.innerHTML = `<b>Meaning:</b> ${current.meaning}<div class="ex">Example: ${current.example}</div>`;
-  ex.style.display='block';
-  document.getElementById('next').style.display='block';
+  upHd();
+  if(R.m==='tt'){setTimeout(()=>{if(R.on)next()},ok?300:650)}
+  else{
+    const ex=$('ex');
+    ex.innerHTML=`<b>${d.phrase}</b><br>${d.meaning}<div class="ru">🇷🇺 ${d.ru}</div><div class="exs">“${d.ex}”</div>`;
+    ex.style.display='block';$('nx').style.display='block';
+  }
+  save();
 }
 
-function toast(msg){
-  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'), 1800);
+// ---------- matching ----------
+function matchBoard(){
+  const items=sh(IDIOMS.slice()).slice(0,5),rights=sh(items.slice());
+  R={m:'match',N:5,done:0,wrong:0,score:0,combo:0,sel:null,busy:false,on:false,items,list:[]};
+  $('play').innerHTML=`<div class="glass pad">
+    <div class="hd" id="hd"></div>
+    <div class="mgrid">
+      <div>${items.map((d,i)=>`<button class="mt" data-l="${i}">${d.k}</button>`).join('')}</div>
+      <div>${rights.map(d=>`<button class="mt r" data-r="${d.k}">${d.meaning}</button>`).join('')}</div>
+    </div>
+    <div class="hint" style="margin:14px 0 0">Tap an idiom, then its meaning. Each correct pair gives XP; mistakes cost you the Perfect Run.</div>
+  </div>`;
+  upHd();
+}
+function matchClick(b){
+  if(b.disabled)return;
+  if(!b.classList.contains('r')){document.querySelectorAll('.mt.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');R.sel=b;return}
+  if(!R.sel)return;
+  const L=R.sel,d=R.items[+L.dataset.l];
+  if(b.dataset.r===d.k){
+    L.disabled=b.disabled=true;L.classList.remove('sel');L.classList.add('right');b.classList.add('right');
+    R.done++;R.score+=10;SFX.ok();learn(d);gainXp(5);
+  }else{
+    L.classList.remove('sel');L.classList.add('wrong');b.classList.add('wrong');R.wrong++;SFX.bad();
+    setTimeout(()=>{L.classList.remove('wrong');b.classList.remove('wrong')},500);
+  }
+  countSt(b.dataset.r===d.k);R.sel=null;upHd();
+  if(R.done===R.N)finish();
 }
 
-document.getElementById('next').onclick = nextQuestion;
-refill(); nextQuestion();
+function finish(){
+  clearInterval(R.t);R.on=false;
+  const m=R.m,tt=m==='tt';
+  if(tt){gainXp(Math.floor(R.score/10));if(R.score>=100)award('time')}
+  else if(m!=='match'){gainXp(25)}
+  if(!tt&&R.wrong===0)award('perfect');
+  if(R.score>S.best)S.best=R.score;
+  save();
+  const msg=tt?(R.score>=100?'Time Master! 🏆':'Nice run!'):m==='match'?(R.wrong?'Keep practicing!':'Flawless matching! 💎'):(R.wrong===0?'Perfect round! 💎':`${R.got}/${R.N} correct`);
+  $('play').innerHTML=`<div class="glass pad center">
+    <div class="sm">${MODES[m]}</div>
+    <div class="score">${R.score} pts</div>
+    <p>${msg}</p>
+    <p class="sm">Best: ${S.best} · Level: ${LV[lvl()][0]} · ${S.xp} XP</p>
+    <div class="row2">
+      <button class="btn" data-go="${m}" data-dur="${R.T}">↻ Play again</button>
+      <button class="btn ghost" data-home>⌂ Home</button>
+    </div></div>`;
+  if((tt&&R.score>=100)||(!tt&&R.wrong===0))confetti();
+}
+
+// ---------- library ----------
+function openLib(){
+  show('lib');
+  $('lib').innerHTML=`<div class="glass pad">
+    <div class="row"><button class="btn ghost" data-home>← Back</button><b>Idiom Library</b></div>
+    <input id="q" class="inp" placeholder="Search idioms…" value="${Q}">
+    <div class="chips" id="chips"></div></div>
+    <div id="libList"></div>`;
+  renderLibList();
+}
+function renderLibList(){
+  $('chips').innerHTML=FILTERS.map(([v,t])=>`<button class="chip${F===v?' on':''}" data-f="${v}">${t}</button>`).join('');
+  const ql=Q.toLowerCase();
+  const list=IDIOMS.filter(d=>{
+    const ok=F==='all'||(F==='fav'?S.fav.includes(d.k):F==='lrn'?S.learned.includes(d.k):String(d.lv)===F);
+    return ok&&(d.phrase+' '+d.meaning+' '+d.ru).toLowerCase().includes(ql);
+  });
+  $('libList').innerHTML=list.map(d=>`<div class="glass card2">
+    <div class="lit2">${d.lit}</div><b>${d.phrase}</b>
+    <p>${d.meaning}</p><small>🇷🇺 ${d.ru}</small>
+    <p class="exs">“${d.ex}”</p>
+    <div class="sm">${DIFF[d.lv]}${S.learned.includes(d.k)?' · ✓ learned':''}</div>
+    <button class="fav${S.fav.includes(d.k)?' on':''}" data-fav="${d.k}">${S.fav.includes(d.k)?'★':'☆'}</button>
+  </div>`).join('')||'<p class="center sm">Nothing found</p>';
+}
+
+// ---------- MOG battle, ranks & titles ----------
+const BOT_NAMES=['Bot Linguist'];
+const RANKS=[['NPC','Just getting to know idioms','#64748b'],['Lost in Translation','Often takes idioms literally','#8b5cf6'],['Grammar Warrior','Starting to see the patterns','#0ea5e9'],['Idiom Enjoyer','Recognizes common expressions','#14b8a6'],['Chad Linguist','Understands idioms in context','#22c55e'],['Gigachad','Excellent command of idioms','#eab308'],['Sigmalinguist','Almost no mistakes','#f97316'],['Idiom Overlord','Elite knowledge of English idioms','#ef4444']];
+const RANK_STEPS=[0,50,60,70,80,90,97];
+const MOGGED_LINES=['ABSOLUTELY MOGGED.','NO CHANCE.','TOTAL DOMINATION.','BETTER LUCK NEXT TIME.','KNOWLEDGE GAP DETECTED.'];
+const LOSS_LINES=['BACK TO THE GRIND.','ENGLISH DIFF.','THAT WAS PERSONAL.','TRAIN HARDER.','THE IDIOMS WON.'];
+const pick=a=>a[Math.random()*a.length|0];
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+
+function rankIdx(){const n=S.st.n,a=n?S.st.c/n*100:0;if(n<10)return 0;if(a<50)return 1;if(a<60)return 2;if(a<70)return 3;if(a<80)return 4;if(a<90)return 5;return a>=97&&n>=100?7:6}
+function countSt(ok){S.st.n++;if(ok)S.st.c++;checkRank();save()}
+function checkRank(){const i=rankIdx(),last=S.rh.length?S.rh[S.rh.length-1].r:-1;if(i>last){S.rh.push({r:i,d:new Date().toLocaleDateString()});save();if(i>0)rankUp(i)}}
+function rankUp(i){const o=document.createElement('div');o.className='modal';o.innerHTML=`<div class="glass rankup"><div class="rb" style="background:${RANKS[i][2]}">${i}</div><div class="sm">RANK UP</div><div class="rn">${RANKS[i][0]}</div><p>${RANKS[i][1]}</p></div>`;document.body.appendChild(o);SFX.lvl();setTimeout(()=>o.remove(),2600);o.onclick=()=>o.remove()}
+function rankCard(){
+  const i=rankIdx(),r=RANKS[i],n=S.st.n,a=n?Math.round(S.st.c/n*100):0;
+  let pct,hint;
+  if(i===0){pct=Math.min(100,n*10);hint=n+'/10 answers to get your first rank'}
+  else if(i===7){pct=100;hint='Maximum rank reached'}
+  else{const b=i===1?0:RANK_STEPS[i-1],t=RANK_STEPS[i];pct=Math.min(100,Math.max(0,(a-b)/(t-b)*100));hint='Accuracy '+a+'% · next rank at '+t+'%'+(i===6?' and 100 answers':'')}
+  return `<div class="glass pad" style="margin-top:14px"><div class="row"><div class="rb" style="background:${r[2]}">${i}</div><div style="flex:1"><b>${r[0]}</b><div class="sm">${r[1]}</div></div></div><div class="bar"><i style="width:${pct}%"></i></div><div class="sm">${hint}</div>${S.titles.length?`<div class="tit">${S.titles.slice(-4).map(x=>`<span class="tt">${x.t}</span>`).join('')}</div>`:''}<details style="margin-top:12px"><summary class="sm" style="cursor:pointer">Rank history (${S.rh.length})</summary>${S.rh.map(h=>`<div class="sm">${RANKS[h.r][0]} · ${h.d}</div>`).join('')}</details></div>`;
+}
+
+function battleStart(){
+  clearInterval(R.t);
+  R={m:'battle',N:8,i:0,score:0,opp:0,combo:0,wrong:0,got:0,hardN:0,hardOk:0,behind:false,myTimes:[],botTimes:[],busy:false,on:true,tl:8,T:8,list:sh(IDIOMS.slice()),bot:{name:pick(BOT_NAMES),skill:.5+Math.random()*.35}};
+  show('play');battleNext();
+}
+function battleNext(){
+  if(R.m!=='battle'||!R.on)return;
+  if(R.i>=R.N)return battleEnd();
+  const d=R.list[R.i],t=['quiz','guess','fill','tf'][Math.random()*4|0];
+  R.cur=d;R.q=makeQ(t,d);R.busy=false;R.tl=8;R.qStart=Date.now();
+  render();clearInterval(R.t);R.t=setInterval(tick,100);
+}
+function battleTick(){
+  if(R.m!=='battle'||!R.on)return;
+  R.tl-=.1;
+  if(R.tl<=0){R.tl=0;upHd();if(!R.busy)battleResolve(false,8);return}
+  upHd();
+}
+function battleAnswer(o){
+  if(R.busy)return;
+  const ok=o.dataset.o==='1';o.classList.add(ok?'right':'wrong');
+  battleResolve(ok,(Date.now()-R.qStart)/1000);
+}
+function battleResolve(ok,tm){
+  R.busy=true;clearInterval(R.t);
+  document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.dataset.o==='1')x.classList.add('right')});
+  const d=R.cur,bok=Math.random()<R.bot.skill,btm=2+Math.random()*5;
+  if(ok){R.score+=10+(tm<4?5:0);R.got++;R.combo++;R.myTimes.push(tm);learn(d);gainXp(10)}
+  else{R.wrong++;R.combo=0}
+  if(bok){R.opp+=10+(btm<4?5:0);R.botTimes.push(btm)}
+  if(d.lv===3){R.hardN++;if(ok)R.hardOk++}
+  if(R.score<R.opp)R.behind=true;
+  countSt(ok);upHd();save();
+  setTimeout(()=>{if(R.m==='battle'&&R.on){R.i++;battleNext()}},1100);
+}
+function battleHd(){
+  const h=$('hd');if(!h)return;
+  h.textContent=`You ${R.score} · ${R.bot.name} ${R.opp} · Q${Math.min(R.i+1,R.N)}/${R.N} · ⏱ ${R.tl.toFixed(1)}s`;
+  const pb=$('pb');if(pb)pb.style.width=(100*R.tl/8)+'%';
+}
+function battleTitles(diff,win,draw){
+  const t=[],mt=R.myTimes,bt=R.botTimes;
+  if(win&&diff>=30)t.push(['THE GIGACHAD']);
+  if(R.wrong===0)t.push(['PERFECT ENGLISH']);
+  if(win&&R.behind)t.push(['COMEBACK KING']);
+  if(mt.length&&avg(mt)<4&&(!bt.length||avg(mt)<avg(bt)))t.push(['SPEED DEMON']);
+  if(win&&diff<=10)t.push(['CLOSE CALL']);
+  if(win&&R.wrong===0)t.push(['UNBREAKABLE']);
+  if(!win&&!draw&&-diff<=10)t.push(['THE SURVIVOR']);
+  if(R.hardN>=3&&R.hardOk/R.hardN>=.8)t.push(['IDIOM DESTROYER']);
+  return t;
+}
+function battleEnd(){
+  clearInterval(R.t);R.m='battle_end';
+  const diff=R.score-R.opp,win=diff>0,draw=diff===0,acc=Math.round(R.got/R.N*100);
+  const titles=battleTitles(diff,win,draw);
+  titles.forEach(x=>S.titles.push({t:x[0],d:new Date().toLocaleDateString(),diff}));
+  save();
+  let head,cls,sub;
+  if(win){head='MOGGED';cls='mog';sub=`<div class="mogsub">${R.bot.name} · ${R.score} – ${R.opp}</div><p class="sm">${pick(MOGGED_LINES)}</p>`}
+  else if(draw){head='EQUALLY MOGGED';cls='draw';sub=`<div class="mogsub">${R.score} – ${R.opp}</div><p class="sm">NO WINNER. NO MERCY.</p>`}
+  else{head='YOU GOT MOGGED';cls='mog lose';sub=`<p>Winner: <b>${R.bot.name}</b> · Difference: ${-diff} pts</p><p class="sm">Accuracy ${acc}% · Mistakes ${R.wrong} · Title: ${titles[0]?titles[0][0]:'NO TITLE YET'}</p><p class="sm">${pick(LOSS_LINES)}</p>`}
+  const chips=titles.map(x=>`<span class="tt">${x[0]}</span>`).join('')||'<span class="sm">No titles this time</span>';
+  $('play').innerHTML=`<div class="glass pad center arena ${cls}"><div class="flash"></div><div class="headline">${head}</div>${sub}<div class="tit">${chips}</div><div class="row2"><button class="btn" data-go="battle">⚔ Rematch</button><button class="btn ghost" data-home>⌂ Home</button></div></div>`;
+}
+
+// ---------- events ----------
+document.addEventListener('click',e=>{
+  const t=e.target;
+  const g=t.closest('[data-go]');if(g)return go(g.dataset.go,+g.dataset.dur||0);
+  if(t.closest('[data-home]'))return home();
+  if(t.closest('[data-lib]'))return openLib();
+  if(t.closest('[data-how]'))return $('how').style.display='flex';
+  if(t.closest('[data-close]'))return $('how').style.display='none';
+  if(t.closest('[data-snd]')){S.snd=!S.snd;save();return renderHome()}
+  const f=t.closest('[data-f]');if(f){F=f.dataset.f;return renderLibList()}
+  const fv=t.closest('[data-fav]');if(fv)return toggleFav(fv.dataset.fav);
+  const o=t.closest('.opt');if(o&&R.q)return answer(o);
+  const mt=t.closest('.mt');if(mt&&R.m==='match')return matchClick(mt);
+  if(t.id==='nx'){R.i++;next()}
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){Q=e.target.value;renderLibList()}});
+
+// ---------- init ----------
+S.st=S.st||{n:0,c:0};S.rh=S.rh||[];S.titles=S.titles||[];renderHome();show('home');
+for(let i=0;i<10;i++){
+  const f=document.createElement('div');f.className='float';f.textContent=['🍰','🐱','🌙','🎭','🧊','🐘','🍒','🌧️','🦷','🐦'][i];
+  f.style.left=(i*10+3)+'vw';f.style.animationDuration=(14+i*2)+'s';f.style.animationDelay=(-i*3)+'s';
+  document.body.appendChild(f);
+}
 </script>
 </body>
 </html>
